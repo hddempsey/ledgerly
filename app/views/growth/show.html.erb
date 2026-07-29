@@ -1,0 +1,43 @@
+<% content_for :title, "Asset Growth · Ledgerly" %>
+<header class="page-header"><div><p class="eyebrow">Scenario planner</p><h1>Asset Growth</h1><p class="muted">Real snapshots plus editable projections—not financial advice.</p></div></header>
+
+<section class="panel">
+  <%= form_with url: growth_path, method: :get, class: "growth-controls" do %>
+    <fieldset><legend>Accounts</legend>
+      <% @accounts.each do |account| %>
+        <label class="check-card"><%= check_box_tag "account_ids[]", account.id, @selected_ids.include?(account.id) %><span><strong><%= account.display_name %></strong><small><%= account.current_balance ? number_to_currency(account.current_balance) : "Balance unavailable" %></small></span></label>
+      <% end %>
+    </fieldset>
+    <fieldset><legend>Horizon</legend>
+      <div class="segmented"><% GrowthController::HORIZONS.each do |years| %><label><%= radio_button_tag :horizon, years, @horizon == years %><span><%= years %>Y</span></label><% end %></div>
+    </fieldset>
+    <%= submit_tag "Update chart", class: "button primary" %>
+  <% end %>
+
+  <% if @projection.historical.any? || @projection.projected.any? %>
+    <div class="chart-wrap">
+      <%= line_chart [{ name: "Recorded balance", data: @projection.historical }, { name: "Projected scenario", data: @projection.projected }], prefix: "$", thousands: ",", curve: false, points: false, legend: "bottom", height: "360px", library: { plugins: { title: { display: true, text: "Selected asset balance" } } } %>
+    </div>
+  <% else %>
+    <div class="empty-state"><h2>No balances to chart</h2><p>Connect an eligible investment, retirement, savings, or cash-management account.</p></div>
+  <% end %>
+  <% @projection.warnings.each do |warning| %><p class="notice"><%= warning %></p><% end %>
+</section>
+
+<section class="panel">
+  <h2>Account assumptions</h2>
+  <%= form_with url: growth_path, method: :patch do |form| %>
+    <% @selected_ids.each { |id| %><%= hidden_field_tag "account_ids[]", id %><% } %>
+    <%= hidden_field_tag :horizon, @horizon %>
+    <div class="assumption-grid">
+      <% @accounts.each do |account| %>
+        <% assumption = account.growth_assumption || account.build_growth_assumption %>
+        <div class="assumption-row"><strong><%= account.display_name %></strong>
+          <label>Annual return %<%= number_field_tag "assumptions[#{account.id}][annual_return_percent]", assumption.annual_return_percent, step: 0.1, min: -100, max: 100 %></label>
+          <label>Monthly contribution<%= number_field_tag "assumptions[#{account.id}][monthly_contribution]", assumption.monthly_contribution, step: 1 %></label>
+        </div>
+      <% end %>
+    </div>
+    <%= form.submit "Save assumptions", class: "button secondary" %>
+  <% end %>
+</section>

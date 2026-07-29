@@ -1,0 +1,13 @@
+<main class="auth-shell">
+  <section class="auth-card">
+    <p class="eyebrow">Private local workspace</p>
+    <h1>Welcome back</h1>
+    <%= form_with url: session_path, class: "stack" do |form| %>
+      <%= form.label :email %>
+      <%= form.email_field :email, required: true, autofocus: true, autocomplete: "username" %>
+      <%= form.label :password %>
+      <%= form.password_field :password, required: true, autocomplete: "current-password" %>
+      <%= form.submit "Sign in", class: "button primary" %>
+    <% end %>
+  </section>
+</main>

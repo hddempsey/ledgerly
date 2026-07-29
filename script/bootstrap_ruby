@@ -1,0 +1,21 @@
+#!/usr/bin/env sh
+set -eu
+
+# `.tool-versions` pins the project toolchain for both mise and asdf.
+if command -v mise >/dev/null 2>&1; then
+  mise trust
+  mise install
+  exec mise exec -- bin/setup "$@"
+elif command -v asdf >/dev/null 2>&1; then
+  asdf install
+  exec asdf exec bin/setup "$@"
+elif [ -x /opt/homebrew/opt/ruby@3.4/bin/ruby ]; then
+  # Convenient fallback for Apple Silicon Macs with Homebrew Ruby installed.
+  PATH="/opt/homebrew/opt/ruby@3.4/bin:$PATH"
+  export PATH
+  exec bin/setup "$@"
+else
+  echo "Install mise (https://mise.jdx.dev) or asdf, then rerun script/bootstrap_ruby."
+  echo "On macOS with Homebrew: brew install mise"
+  exit 1
+fi

@@ -1,0 +1,36 @@
+default: &default
+  adapter: sqlite3
+  max_connections: <%= ENV.fetch("RAILS_MAX_THREADS") { 5 } %>
+  timeout: 5000
+
+development:
+  primary:
+    <<: *default
+    # Production Plaid Items and Sandbox tokens are not interchangeable. Keep
+    # production-mode development data in a separate SQLite database.
+    database: storage/development<%= "_production" if ENV.fetch("PLAID_ENV", "sandbox") == "production" %>.sqlite3
+  queue:
+    <<: *default
+    database: storage/development<%= "_production" if ENV.fetch("PLAID_ENV", "sandbox") == "production" %>_queue.sqlite3
+    migrations_paths: db/queue_migrate
+
+test:
+  <<: *default
+  database: storage/test.sqlite3
+
+production:
+  primary:
+    <<: *default
+    database: storage/production.sqlite3
+  cache:
+    <<: *default
+    database: storage/production_cache.sqlite3
+    migrations_paths: db/cache_migrate
+  queue:
+    <<: *default
+    database: storage/production_queue.sqlite3
+    migrations_paths: db/queue_migrate
+  cable:
+    <<: *default
+    database: storage/production_cable.sqlite3
+    migrations_paths: db/cable_migrate

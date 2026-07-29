@@ -1,0 +1,14 @@
+/.env
+/.bundle
+/vendor/bundle
+/log/*
+/tmp/*
+!/log/.keep
+!/tmp/.keep
+!/tmp/pids/
+/tmp/pids/*
+!/tmp/pids/.keep
+/storage/*.sqlite3*
+/storage/first_run_setup_token*
+/public/assets
+/config/master.key

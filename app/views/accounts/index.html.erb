@@ -1,0 +1,57 @@
+<% content_for :title, "Accounts · Ledgerly" %>
+<header class="page-header">
+  <div><p class="eyebrow">Connections · Plaid <%= PlaidClient.environment.titleize %></p><h1>Accounts</h1><p class="muted">Balances and connection health cached on this Mac.</p></div>
+  <div class="actions">
+    <button class="button primary" data-controller="plaid-link" data-plaid-link-product-value="banking" data-action="plaid-link#open">Connect banking account</button>
+    <button class="button secondary" data-controller="plaid-link" data-plaid-link-product-value="investments" data-action="plaid-link#open">Connect investment account</button>
+    <%= button_to "Refresh", refresh_accounts_path, class: "button ghost" %>
+  </div>
+</header>
+
+<% @items.select { |item| item.needs_attention? || item.error? }.each do |item| %>
+  <div class="alert error">
+    <strong><%= item.institution&.name || "A connected institution" %> needs attention.</strong>
+    <%= item.last_error_message.presence || "Plaid could not refresh this connection or the requested product is unsupported." %>
+    <% if item.needs_attention? %>
+      <button class="button secondary" data-controller="plaid-link" data-plaid-link-item-id-value="<%= item.id %>" data-action="plaid-link#open">Reconnect securely</button>
+    <% end %>
+  </div>
+<% end %>
+
+<section class="panel">
+  <div class="panel-heading"><h2>Institution connections</h2><span class="muted"><%= pluralize(@items.size, "Plaid Item") %></span></div>
+  <p class="muted">Removing a connection revokes Plaid access and permanently deletes every locally cached account, transaction, holding, and snapshot belonging to it.</p>
+  <div class="connection-list">
+    <% @items.each do |item| %>
+      <div class="connection-row">
+        <div>
+          <strong><%= item.institution&.name || "Institution unavailable" %></strong>
+          <small><%= pluralize(item.accounts.size, "account") %> · <%= item.products.map(&:humanize).to_sentence %> · <%= item.status.humanize %></small>
+        </div>
+        <%= button_to "Remove connection", plaid_item_path(item), method: :delete, class: "button danger", data: { turbo_confirm: "Disconnect #{item.institution&.name || "this institution"} from Plaid and permanently delete all of its cached local data?" } %>
+      </div>
+    <% end %>
+  </div>
+</section>
+
+<div class="account-grid">
+  <% @accounts.each do |account| %>
+    <article class="account-card">
+      <div class="account-card-head">
+        <div><p class="eyebrow"><%= account.institution&.name || "Institution unavailable" %></p><h2><%= account.display_name %></h2></div>
+        <span class="status <%= account.plaid_item.status %>"><%= account.plaid_item.status.humanize %></span>
+      </div>
+      <dl>
+        <div><dt>Type</dt><dd><%= [account.account_type, account.subtype].compact.join(" · ") %></dd></div>
+        <div><dt>Identifier</dt><dd><%= account.mask.present? ? "•••• #{account.mask}" : "Not provided" %></dd></div>
+        <div><dt>Current</dt><dd><%= account.current_balance.nil? ? "Unavailable" : number_to_currency(account.current_balance) %> <%= account.currency unless account.currency == "USD" %></dd></div>
+        <div><dt>Available</dt><dd><%= account.available_balance.nil? ? "Unavailable" : number_to_currency(account.available_balance) %></dd></div>
+        <div><dt>Last sync</dt><dd><%= account.last_synced_at ? time_ago_in_words(account.last_synced_at) + " ago" : "Never" %></dd></div>
+      </dl>
+      <% if account.institution&.homepage_url.present? %>
+        <%= link_to "Visit institution site ↗", account.institution.homepage_url, target: "_blank", rel: "noopener noreferrer", class: "text-link" %>
+      <% end %>
+    </article>
+  <% end %>
+</div>
+<% if @accounts.empty? %><div class="empty-state"><h2>Connect your first account</h2><p>Choose banking or investments above to request only the Plaid product you need.</p></div><% end %>

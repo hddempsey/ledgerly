@@ -1,0 +1,15 @@
+<% content_for :title, "Model Settings · Ledgerly" %>
+<header class="page-header"><div><p class="eyebrow">Settings</p><h1>Model provider</h1><p class="muted">Use local Ollama or an OpenAI-compatible endpoint such as llama.cpp.</p></div></header>
+<section class="panel narrow">
+  <%= render "shared/errors", record: @model_setting %>
+  <%= form_with model: @model_setting, url: model_setting_path, class: "stack" do |form| %>
+    <%= form.label :provider_type, "Provider protocol" %>
+    <%= form.select :provider_type, [["Ollama native", "ollama"], ["OpenAI compatible", "openai_compatible"]] %>
+    <%= form.label :base_url %><%= form.url_field :base_url, required: true %>
+    <%= form.label :model_identifier, "Model name" %><%= form.text_field :model_identifier, required: true %>
+    <%= form.label :api_key, "API key (optional; encrypted)" %><%= form.password_field :api_key, value: @model_setting.api_key, autocomplete: "off" %>
+    <%= form.label :timeout_seconds %><%= form.number_field :timeout_seconds, min: 1, max: 300 %>
+    <div class="actions"><%= form.submit "Save settings", class: "button primary" %></div>
+  <% end %>
+  <% if @model_setting.persisted? %><%= button_to "Test connection", test_connection_model_setting_path, params: { model_setting: { provider_type: @model_setting.provider_type, base_url: @model_setting.base_url, model_identifier: @model_setting.model_identifier, timeout_seconds: @model_setting.timeout_seconds } }, class: "button secondary" %><% end %>
+</section>

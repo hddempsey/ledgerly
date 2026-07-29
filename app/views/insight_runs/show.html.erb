@@ -1,0 +1,4 @@
+<% content_for :title, "Insight Preview · Ledgerly" %>
+<%= turbo_stream_from "insight_run_#{@insight_run.id}" %>
+<header class="page-header"><div><p class="eyebrow">Step 2 of 2</p><h1>Review before sending</h1><p class="muted"><%= pluralize(@insight_run.transaction_count, "transaction") %> selected. IDs, masks, institutions, balances, and tokens are excluded.</p></div></header>
+<%= render "run", insight_run: @insight_run %>

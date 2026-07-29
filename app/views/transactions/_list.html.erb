@@ -1,0 +1,45 @@
+<section class="panel">
+  <%= form_with url: transactions_path, method: :get, data: { controller: "debounced-submit", turbo_frame: "transactions" }, class: "filter-bar" do |form| %>
+    <%= hidden_field_tag :view, @view %>
+    <%= hidden_field_tag :account_id, @account&.id %>
+    <%= form.search_field :q, value: params[:q], placeholder: "Search merchant or description", aria: { label: "Search transactions" }, data: { action: "input->debounced-submit#schedule" } %>
+    <%= form.select :sort, [["Recent first", "recent"], ["Name A–Z", "name"], ["Amount high–low", "amount"]], { selected: @sort }, data: { action: "change->debounced-submit#submit" } %>
+  <% end %>
+  <p class="result-count"><%= pluralize(@total_count, "transaction") %></p>
+
+  <div class="table-scroll">
+    <table class="transaction-table">
+      <thead><tr><th>Date</th><th>Transaction</th><th>Status</th><th>Source</th><th class="numeric">Amount</th></tr></thead>
+      <tbody>
+        <% @transactions.each do |transaction| %>
+          <tr>
+            <td><%= transaction.transaction_date.to_fs(:medium) %></td>
+            <td><strong><%= transaction.display_name %></strong><% if transaction.category.present? %><small><%= transaction.category %></small><% end %></td>
+            <td><span class="status <%= transaction.pending? ? "pending" : "posted" %>"><%= transaction.pending? ? "Pending" : "Posted" %></span></td>
+            <td><%= transaction.account.display_name %></td>
+            <td class="numeric amount <%= transaction.signed_amount.negative? ? "outflow" : "inflow" %>"><%= signed_currency(transaction) %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="mobile-transactions">
+    <% @transactions.each do |transaction| %>
+      <article>
+        <div><strong><%= transaction.display_name %></strong><span><%= transaction.account.display_name %> · <%= transaction.transaction_date.to_fs(:medium) %></span></div>
+        <div class="numeric"><strong class="<%= transaction.signed_amount.negative? ? "outflow" : "inflow" %>"><%= signed_currency(transaction) %></strong><span><%= transaction.pending? ? "Pending" : "Posted" %></span></div>
+      </article>
+    <% end %>
+  </div>
+
+  <% if @transactions.empty? %>
+    <div class="empty-state"><h2>No transactions found</h2><p>Adjust the filters or connect an account from Accounts.</p></div>
+  <% end %>
+
+  <nav class="pagination" aria-label="Transaction pages">
+    <%= link_to "Previous", transactions_path(transaction_query(page: @page - 1)), data: { turbo_frame: "transactions" }, class: ["button", "secondary", ("disabled" if @page == 1)] unless @page == 1 %>
+    <span>Page <%= @page %> of <%= @total_pages %></span>
+    <%= link_to "Next", transactions_path(transaction_query(page: @page + 1)), data: { turbo_frame: "transactions" }, class: ["button", "secondary", ("disabled" if @page == @total_pages)] unless @page == @total_pages %>
+  </nav>
+</section>

@@ -1,0 +1,285 @@
+# Ledgerly user and learning guide
+
+Ledgerly is a single-user finance workspace that runs on your Mac. It caches Plaid
+data in SQLite, renders it with Rails and Hotwire, projects asset-growth scenarios,
+and sends a deliberately narrow transaction subset to a model only after you inspect
+the exact context and click **Send**.
+
+## Before you start
+
+Enable macOS FileVault before storing real financial data. Ledgerly encrypts Plaid
+access tokens, model API keys, insight contexts, and results at the application
+level. Searchable account balances, names, and transactions must remain queryable
+and therefore rely on full-disk encryption while the computer is off.
+
+This milestone is localhost-first, single-user, US/USD-oriented, and Plaid
+Sandbox-first. It is not financial advice.
+
+## Setup
+
+The repository pins Ruby 3.4.10 in both `.ruby-version` and `.tool-versions`.
+Rails is 8.1.x.
+
+If you use `mise` or `asdf` (or have Homebrew `ruby@3.4` installed):
+
+```sh
+script/bootstrap_ruby
+```
+
+If Ruby 3.4 is already active:
+
+```sh
+bin/setup
+```
+
+`bin/setup` installs gems, creates a mode-`0600` `.env`, creates the primary and
+Solid Queue databases, prints a one-time owner token, and starts the app. Visit
+<http://127.0.0.1:3000/setup>, enter that token, and create a password of at least
+12 characters. Registration closes after that owner is created.
+
+Later starts use:
+
+```sh
+bin/dev
+```
+
+`bin/dev` starts both Puma (the web server) and Solid Queue (background jobs).
+Puma binds to `127.0.0.1`, not every network interface.
+
+## Plaid Sandbox and production
+
+Create a Plaid developer account, then enter the client ID and the newly rotated
+environment-specific secrets directly in the ignored `.env`. Never paste them into
+chat, source code, screenshots, or issues:
+
+```dotenv
+PLAID_ENV=sandbox
+PLAID_CLIENT_ID=your-client-id
+PLAID_SANDBOX_SECRET=your-sandbox-secret
+PLAID_PRODUCTION_SECRET=your-production-secret
+```
+
+Launch explicitly against Sandbox:
+
+```sh
+bin/dev-sandbox
+```
+
+Launch explicitly against Plaid production:
+
+```sh
+bin/dev-production
+```
+
+Both commands prepare the correct database before starting Puma and Solid Queue.
+Sandbox continues to use `storage/development.sqlite3`; production mode uses
+`storage/development_production.sqlite3`. Their queue databases are separate too.
+This isolation matters because access tokens created by one Plaid environment are
+invalid in the other. Each database has its own owner setup and connected accounts,
+while both use the encryption keys from the same local `.env`. The first launch of
+either database prints its one-time owner setup token.
+
+The older `PLAID_SECRET` variable remains a compatibility fallback, but separate
+variables are safer. `bin/dev` uses the `PLAID_ENV` value in `.env`; prefer the two
+explicit commands above to avoid launching the wrong mode. The Accounts heading
+always displays the active Plaid environment.
+
+On **Accounts**, choose:
+
+- **Connect banking account** for the Transactions product.
+- **Connect investment account** for the Investments product.
+
+Keeping these actions separate avoids asking institutions for unrelated products.
+Plaid Link gives the browser a short-lived public token. Rails exchanges it on the
+backend and stores the resulting access token encrypted. The browser never receives
+the access token.
+
+Sandbox institutions and credentials are shown inside Plaid Link. Production access,
+real-institution coverage (including Fidelity availability), and Plaid approval are
+outside this milestone.
+
+## What refresh does
+
+A successful connection queues an immediate sync. **Refresh** queues the same
+idempotent services manually, and Solid Queue repeats them every four hours while
+the app is running.
+
+The sync flow is:
+
+1. `/accounts/get` refreshes account metadata and balances.
+2. `/transactions/sync` follows Plaid's cursor through every page, reconciles added,
+   modified, and removed records, and restarts safely if data mutates mid-pagination.
+3. Investments holdings, securities, and investment transactions are normalized
+   into local records.
+4. At most one real balance snapshot per account is stored per day.
+
+The UI reports stale sync times and connection errors without showing tokens. Update
+mode endpoints are present for reconnect flows. Optional public webhooks use
+`PLAID_WEBHOOK_URL`; they are accepted only after Plaid's ES256 signature and exact
+body hash verify. Localhost operation never depends on a webhook.
+
+The Accounts page lists each institution-level Plaid Item separately. **Remove
+connection** calls Plaid's `/item/remove` endpoint first, then permanently deletes
+that Item's encrypted token and all cached accounts, transactions, holdings, and
+snapshots. On Plaid's Trial plan, removal ends access but does not restore one of the
+10 lifetime Production Item slots. Multiple accounts selected during one
+institution connection remain accounts inside one Item.
+
+## Transactions and accounts
+
+Transactions can be viewed across all accounts or by one account. Search runs on the
+server across full name, merchant name, and original description. Sort and account
+parameters survive 50-row pagination:
+
+```text
+view, account_id, q, sort, page
+```
+
+Plaid's amount convention is positive for money leaving an account. Ledgerly flips
+it for display: spending is negative and deposits are positive. Non-USD records are
+preserved and labeled; Ledgerly does not invent an exchange rate.
+
+Institution links open in a new tab with `noopener` and `noreferrer`.
+
+## Asset Growth
+
+Investment, retirement, savings, and cash-management accounts are eligible by
+default. Historical chart segments contain only balance snapshots actually collected
+by Ledgerly—no synthetic history is backfilled.
+
+Each account stores an annual-return percentage and monthly-contribution assumption.
+The projection compounds monthly from the latest balance for 1, 5, 10, or 20 years.
+Missing, negative, and stale balances produce warnings. Zero and negative return
+assumptions are valid scenarios. Projections are scenarios, not advice.
+
+## Private model insights
+
+Configure **Settings** for one of:
+
+- Ollama native: for example `http://127.0.0.1:11434`, using `/api/chat`.
+- OpenAI-compatible: for example a llama.cpp server, using
+  `/v1/chat/completions`.
+
+The API key is optional and encrypted. **Test connection** sends only a fixed test
+sentence, never transaction data.
+
+Every analysis requires account selection and a date range. The preview contains
+only:
+
+- date;
+- signed amount and currency;
+- full transaction name;
+- category, when available;
+- labels such as `Account 1`.
+
+It excludes Plaid IDs, account masks, institution names, balances, tokens, and
+unselected records. More than 500 transactions is rejected. Names and categories
+are treated as untrusted strings inside a JSON delimiter, the model receives no
+tools, and returned Markdown is rendered through a strict tag-only sanitizer.
+Nothing is transmitted automatically or periodically. Runs and results are stored
+locally and can be deleted.
+
+## Security and recovery
+
+- Cookies are encrypted, HTTP-only, `SameSite=Strict`, and secure in production.
+- Sessions are database-backed, expire after 30 days or 12 idle hours, and are
+  revoked after password reset.
+- Sign-in is rate-limited by source IP. Five failed owner-password attempts create
+  a database-backed 15-minute account lockout; a successful login or local password
+  reset clears the failure counter.
+- Rails CSRF protection is active. Only the cryptographically verified Plaid webhook
+  skips CSRF.
+- `.env`, SQLite files, setup tokens, and `config/master.key` are ignored.
+- SQLite files and `.env` are set to mode `0600`.
+- Sensitive request parameter names are filtered. Transaction write SQL is silenced,
+  and model context is never logged.
+- Plaid credentials and encryption keys live only in the ignored `.env` or Rails
+  credentials. Never paste them into frontend code, chat, issues, or repositories;
+  rotate them immediately in the Plaid Dashboard if exposure is suspected.
+- The supported app is loopback-only HTTP. Any future public-facing deployment must
+  terminate HTTPS, enable secure-cookie/TLS settings, and add production host
+  authorization before accepting traffic.
+- Keep Ruby, Rails, Plaid, and other dependencies patched. The verification commands
+  below include static analysis and a current vulnerability-advisory audit.
+
+Reset the local password (this also revokes sessions):
+
+```sh
+bin/rails app:reset_password EMAIL=owner@example.com PASSWORD='a new long password'
+```
+
+Generate a new first-run token only before an owner exists:
+
+```sh
+bin/rails app:first_run_token
+```
+
+For backups, stop `bin/dev`, then copy the entire `storage/` directory and `.env` to
+an encrypted destination with access limited to the owner. Delete obsolete backups
+when they are no longer needed. You need both. Losing the three
+`ACTIVE_RECORD_ENCRYPTION_*` values makes encrypted Plaid tokens, model keys, and
+insight content unrecoverable. Treat `.env` like a password vault export.
+
+## How the Rails code fits together
+
+Rails follows Model–View–Controller:
+
+```text
+Browser request
+  → config/routes.rb chooses a controller action
+  → app/controllers authorizes and prepares a query
+  → app/models reads/writes SQLite
+  → app/views renders HTML
+  → Turbo replaces only the requested frame
+```
+
+The most useful folders for learning:
+
+- `app/models`: database-backed Ruby classes. `has_many`, `belongs_to`, validations,
+  encryption, and scopes live here.
+- `app/controllers`: small request handlers. `before_action` callbacks enforce the
+  session before actions run.
+- `app/views`: ERB templates—HTML with `<%= Ruby expressions %>`.
+- `app/services`: plain Ruby objects for substantial workflows such as Plaid sync,
+  projections, context construction, and model adapters.
+- `app/jobs`: durable work executed outside a web request by Solid Queue.
+- `app/javascript/controllers`: Stimulus behavior attached through HTML `data-*`
+  attributes.
+- `db/migrate`: versioned instructions that build or change SQLite tables.
+- `test`: Minitest examples that are also useful executable documentation.
+
+Ruby punctuation you will see:
+
+- `method!` conventionally means “raise if this cannot complete.”
+- `method?` conventionally returns true/false.
+- `record&.method` calls the method only when `record` is not `nil`.
+- `value.presence` is a Rails helper returning `nil` for blank values.
+- `-> { ... }` creates a lambda (a small callable block), often used by scopes.
+- `symbol:` is shorthand for `symbol: symbol` in modern Ruby.
+
+Important security and orchestration code has learning-oriented comments explaining
+why it exists, not merely restating each line.
+
+## Verification
+
+Run:
+
+```sh
+bin/rails test
+bin/rubocop
+bin/brakeman --no-pager
+bin/bundler-audit check --update
+bin/rails assets:precompile
+```
+
+The automated suite covers authentication and expiry, encryption at rest,
+transaction search/sort/signs, growth math, insight redaction and limits, provider
+adapters, webhook rejection, pagination parameter preservation, and Plaid cursor
+reconciliation.
+
+## Known limitations
+
+Plaid history depends on the institution and enabled product. Asset history starts
+when Ledgerly begins collecting snapshots. V1 does not include automatic currency
+conversion, tax analysis, mobile packaging, individualized financial advice, or a
+public deployment. Public webhooks require a separately configured HTTPS URL.

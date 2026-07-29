@@ -1,0 +1,11 @@
+<% content_for :title, "Insights · Ledgerly" %>
+<header class="page-header"><div><p class="eyebrow">Private analysis</p><h1>Insights</h1><p class="muted">Nothing is sent until you preview and explicitly approve it.</p></div><%= link_to "New analysis", new_insight_run_path, class: "button primary" %></header>
+<div class="run-list">
+  <% @insight_runs.each do |run| %>
+    <%= link_to run, class: "run-row" do %>
+      <div><strong><%= run.date_from.to_fs(:medium) %> – <%= run.date_to.to_fs(:medium) %></strong><span><%= pluralize(run.transaction_count, "transaction") %></span></div>
+      <span class="status <%= run.status %>"><%= run.status.humanize %></span>
+    <% end %>
+  <% end %>
+</div>
+<% if @insight_runs.empty? %><div class="empty-state"><h2>No analyses yet</h2><p>Create a narrowly scoped preview to get started.</p></div><% end %>

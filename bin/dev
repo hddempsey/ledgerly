@@ -1,0 +1,12 @@
+#!/usr/bin/env ruby
+# Run Puma and the Solid Queue supervisor together without another dependency.
+children = [
+  Process.spawn("./bin/rails", "server", *ARGV),
+  Process.spawn("./bin/jobs", chdir: File.expand_path("..", __dir__))
+]
+
+%w[INT TERM].each do |signal|
+  Signal.trap(signal) { children.each { |pid| Process.kill(signal, pid) rescue nil } }
+end
+
+Process.waitall

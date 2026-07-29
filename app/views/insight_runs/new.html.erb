@@ -1,0 +1,14 @@
+<% content_for :title, "New Insight · Ledgerly" %>
+<header class="page-header"><div><p class="eyebrow">Step 1 of 2</p><h1>Choose exactly what to preview</h1><p class="muted">A preview stays on this Mac. You will approve sending on the next screen.</p></div></header>
+<section class="panel narrow">
+  <%= render "shared/errors", record: @insight_run %>
+  <%= form_with model: @insight_run, class: "stack" do |form| %>
+    <fieldset><legend>Accounts</legend>
+      <% @accounts.each do |account| %>
+        <label class="check-card"><%= form.check_box :account_ids, { multiple: true, checked: @insight_run.account_ids.include?(account.id) }, account.id, nil %><span><strong><%= account.display_name %></strong><small>Shared as an anonymous account label</small></span></label>
+      <% end %>
+    </fieldset>
+    <div class="date-grid"><label>From<%= form.date_field :date_from, required: true %></label><label>Through<%= form.date_field :date_to, required: true %></label></div>
+    <%= form.submit "Build local preview", class: "button primary" %>
+  <% end %>
+</section>

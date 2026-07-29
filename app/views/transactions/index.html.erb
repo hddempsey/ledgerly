@@ -1,0 +1,20 @@
+<% content_for :title, "Transactions · Ledgerly" %>
+<header class="page-header">
+  <div>
+    <p class="eyebrow">Activity</p>
+    <h1>Transactions</h1>
+    <p class="muted">Searchable local records from every connected account.</p>
+  </div>
+  <%= button_to "Refresh data", refresh_accounts_path, class: "button secondary" %>
+</header>
+
+<nav class="account-tabs" aria-label="Transaction account view">
+  <%= link_to "All accounts", transactions_path(transaction_query(view: "all", account_id: nil, page: 1)), class: ["tab", ("active" if @view == "all")] %>
+  <% @accounts.each do |account| %>
+    <%= link_to account.display_name, transactions_path(transaction_query(view: "account", account_id: account.id, page: 1)), class: ["tab", ("active" if @account == account)] %>
+  <% end %>
+</nav>
+
+<%= turbo_frame_tag "transactions" do %>
+  <%= render "list" %>
+<% end %>

@@ -1,0 +1,19 @@
+<main class="auth-shell">
+  <section class="auth-card">
+    <p class="eyebrow">First-run setup</p>
+    <h1>Create your owner account</h1>
+    <p class="muted">Registration closes permanently after this account is created.</p>
+    <%= render "shared/errors", record: @user %>
+    <%= form_with model: @user, url: setup_path, class: "stack" do |form| %>
+      <%= label_tag :setup_token, "One-time setup token" %>
+      <%= password_field_tag :setup_token, nil, required: true, autocomplete: "one-time-code" %>
+      <%= form.label :email %>
+      <%= form.email_field :email, required: true, autocomplete: "username" %>
+      <%= form.label :password, "Password (12+ characters)" %>
+      <%= form.password_field :password, required: true, minlength: 12, autocomplete: "new-password" %>
+      <%= form.label :password_confirmation %>
+      <%= form.password_field :password_confirmation, required: true, autocomplete: "new-password" %>
+      <%= form.submit "Create secure workspace", class: "button primary" %>
+    <% end %>
+  </section>
+</main>
