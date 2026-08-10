@@ -39,13 +39,13 @@ jobs:
       - name: Scan high-confidence credential formats in the tree and history
         run: bin/secret-scan
 
-      - name: Scan verified and indeterminate credentials with TruffleHog
+      - name: Scan other credential families with TruffleHog
         uses: trufflesecurity/trufflehog@a7082b69f5bc6167bbe27ebab82bf6707f267bf6
         with:
           base: ""
           head: ${{ github.sha }}
           version: "3.96.0"
-          extra_args: "--results=verified,unknown"
+          extra_args: "--exclude-detectors=uri"
 
   scan_js:
     runs-on: ubuntu-latest

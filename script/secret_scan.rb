@@ -14,8 +14,10 @@ class LedgerlySecretScanner
     "GitHub token" => /\bgh[opusr]_[A-Za-z0-9]{20,}\b/,
     "AWS access key" => /\b(?:AKIA|ASIA)[A-Z0-9]{16}\b/,
     "Slack token" => /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/,
+    "URL credentials" => %r{\b[a-z][a-z0-9+.-]*://[^\s/@:]+:[^\s/@]+@(?:\[[0-9a-f:]+\]|[a-z0-9.-]+)(?::\d{1,5})?}i,
     "credential assignment" => /\b[A-Z][A-Z0-9_]*(?:PASSWORD|API_KEY|SECRET|TOKEN|PRIVATE_KEY|CLIENT_ID)\s*[:=]\s*["']?[^\s"'#]{8,}/
   }.freeze
+  SAFE_EXACT_MATCHES = %w[https://user:password@models.example.com].freeze
   SAFE_PREFIXES = %w[synthetic example placeholder your generate-with-bin-setup].freeze
   TOKEN_PREFIX = /\A(?:sk-(?:proj-)?|gh[opusr]_|xox[baprs]-)/i
   SKIPPED_PATH_PREFIXES = %w[coverage/ log/ public/assets/ storage/ tmp/ vendor/].freeze
@@ -79,6 +81,8 @@ class LedgerlySecretScanner
   end
 
   def safe_fixture_value?(matched_text)
+    return true if SAFE_EXACT_MATCHES.include?(matched_text)
+
     candidate = matched_text.split(/[:=]/, 2).last
     candidate = candidate.delete_prefix('"').delete_prefix("'").sub(TOKEN_PREFIX, "")
     SAFE_PREFIXES.any? do |prefix|

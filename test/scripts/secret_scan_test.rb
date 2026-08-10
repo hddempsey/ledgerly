@@ -7,7 +7,16 @@ class SecretScanTest < ActiveSupport::TestCase
     workflow = File.read(Rails.root.join(".github/workflows/ci.yml"))
 
     assert_includes workflow, "run: bin/secret-scan"
-    assert_includes workflow, 'extra_args: "--results=verified,unknown"'
+    assert_includes workflow, 'extra_args: "--exclude-detectors=uri"'
+  end
+
+  test "detects credentialed URLs except the exact reserved security fixture" do
+    scanner = LedgerlySecretScanner.new
+    credentialed_url = [ "https://owner", "real-password@finance.example" ].join(":")
+
+    finding = scanner.findings_in(credentialed_url, source: "config.txt").sole
+    assert_equal "URL credentials", finding.kind
+    assert_empty scanner.findings_in("https://user:password@models.example.com", source: "security_test.rb")
   end
 
   test "detects high-confidence secrets without returning their values" do

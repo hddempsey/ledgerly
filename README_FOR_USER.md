@@ -315,9 +315,10 @@ and per-file coverage for executable application Ruby. Browser tests exercise th
 owner workflows without external services, WebMock rejects unstubbed external Ruby
 HTTP, and the deterministic secret scanner checks high-confidence credential formats
 in both the working tree and Git history. GitHub Actions reruns that guard and adds a
-pinned TruffleHog scan that fails for verified credentials or findings whose
-verification could not complete. It also refuses Brakeman warnings, scanner errors,
-or an outdated Brakeman release.
+pinned TruffleHog scan for every other credential family. Credentialed URLs are owned
+by the deterministic scanner so its one exact synthetic security-test fixture can be
+reserved without excluding a path or weakening the rest of the history scan. CI also
+refuses Brakeman warnings, scanner errors, or an outdated Brakeman release.
 
 The complete definition of done is in `TESTING.md`: tests-first behavior changes,
 a regression test for every defect, positive/negative/boundary/failure paths, and
