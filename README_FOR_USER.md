@@ -196,6 +196,8 @@ locally and can be deleted.
 - Plaid credentials and encryption keys live only in the ignored `.env` or Rails
   credentials. Never paste them into frontend code, chat, issues, or repositories;
   rotate them immediately in the Plaid Dashboard if exposure is suspected.
+- Before committing, inspect the staged filenames and diff. Stop and unstage the
+  affected file if it contains an API key, token, password, or encryption key.
 - The supported app is loopback-only HTTP. Any future public-facing deployment must
   terminate HTTPS, enable secure-cookie/TLS settings, and add production host
   authorization before accepting traffic.
