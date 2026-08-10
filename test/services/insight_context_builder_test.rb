@@ -48,4 +48,25 @@ class InsightContextBuilderTest < ActiveSupport::TestCase
       InsightContextBuilder.new(user:, account_ids: [ account.id ], date_from: Date.current, date_to: Date.current).call
     end
   end
+
+  test "does not label non-USD amounts as signed USD" do
+    user = create_owner
+    account = create_plaid_account(user:)
+    transaction = user.transactions.create!(
+      account:,
+      plaid_transaction_id: "foreign-currency",
+      transaction_date: Date.current,
+      name: "Foreign purchase",
+      amount: 10,
+      iso_currency_code: "EUR"
+    )
+
+    preview = InsightContextBuilder.new(
+      user:, account_ids: [ account.id ],
+      date_from: transaction.transaction_date, date_to: transaction.transaction_date
+    ).call.preview
+
+    assert_includes preview, '"signed_usd_amount": null'
+    assert_includes preview, '"currency": "EUR"'
+  end
 end

@@ -113,10 +113,24 @@ The sync flow is:
    into local records.
 4. At most one real balance snapshot per account is stored per day.
 
+Ledgerly fetches all required Plaid pages before opening the short SQLite write
+transaction that applies the normalized snapshot. If a later product fails, earlier
+financial writes roll back together. Solid Queue serializes refresh jobs for each
+Plaid Item, so duplicate verified webhooks cannot race an older cursor over a newer
+one. Plaid's raw diagnostic text is discarded; only an explicit bounded display
+message or Ledgerly's fixed safe fallback can reach the UI or stored sync status.
+An older long-running snapshot is discarded if a newer sync has already claimed the
+Item. Staging is capped at 100,000 Plaid records per product sync so an unexpectedly
+large response fails safely instead of exhausting the worker's memory.
+
 The UI reports stale sync times and connection errors without showing tokens. Update
 mode endpoints are present for reconnect flows. Optional public webhooks use
 `PLAID_WEBHOOK_URL`; they are accepted only after Plaid's ES256 signature and exact
 body hash verify. Localhost operation never depends on a webhook.
+Verified webhook tokens must use ES256, identify a current unexpired Plaid key,
+match the exact request body, and have been issued within five minutes (with only a
+small future-clock tolerance). Repeated valid delivery is harmless because sync is
+idempotent.
 
 The Accounts page lists each institution-level Plaid Item separately. **Remove
 connection** calls Plaid's `/item/remove` endpoint first, then permanently deletes
@@ -160,8 +174,17 @@ Configure **Settings** for one of:
 - OpenAI-compatible: for example a llama.cpp server, using
   `/v1/chat/completions`.
 
-The API key is optional and encrypted. **Test connection** sends only a fixed test
-sentence, never transaction data.
+The API key is optional and encrypted. A saved key is never placed back into page
+HTML: leave the blank field alone to preserve it, enter a nonblank replacement to
+rotate it, or choose the explicit remove control to clear it. **Test connection**
+sends only a fixed test sentence, never transaction data.
+
+Loopback model servers may use HTTP. Every non-loopback server must use HTTPS with
+certificate verification and TLS 1.2 or newer. Ledgerly rejects URL credentials,
+queries, fragments, non-root base paths, unsafe schemes, malformed hosts, and
+redirects. Provider requests have bounded connect/read timeouts and response size;
+they also have a total wall-clock deadline, so a slow-drip response cannot occupy a
+worker indefinitely. The bearer header is sent only when a key is configured.
 
 Every analysis requires account selection and a date range. The preview contains
 only:
@@ -177,7 +200,13 @@ unselected records. More than 500 transactions is rejected. Names and categories
 are treated as untrusted strings inside a JSON delimiter, the model receives no
 tools, and returned Markdown is rendered through a strict tag-only sanitizer.
 Nothing is transmitted automatically or periodically. Runs and results are stored
-locally and can be deleted.
+locally and can be deleted. The preview page also displays the fixed safety
+instruction that accompanies the JSON. Approval freezes the encrypted preview, and
+the background job sends that exact financial JSON byte-for-byte rather than
+querying transactions again after approval.
+If the worker is interrupted after delivery begins, a durable recovery job marks
+the run failed with an explicit interrupted-delivery message. Ledgerly does not
+automatically resend financial context whose delivery status is uncertain.
 
 ## Security and recovery
 
@@ -189,6 +218,9 @@ locally and can be deleted.
   reset clears the failure counter.
 - Rails CSRF protection is active. Only the cryptographically verified Plaid webhook
   skips CSRF.
+- Content Security Policy limits scripts, connections, frames, images, and other
+  browser resources to Ledgerly and the narrow Plaid Link allowlist. Other standard
+  Rails security headers remain enabled.
 - `.env`, SQLite files, setup tokens, and `config/master.key` are ignored.
 - SQLite files and `.env` are set to mode `0600`.
 - Sensitive request parameter names are filtered. Transaction write SQL is silenced,
@@ -267,17 +299,30 @@ why it exists, not merely restating each line.
 Run:
 
 ```sh
-bin/rails test
+CI=1 bin/rails test
+bin/rails db:test:prepare test:system
 bin/rubocop
-bin/brakeman --no-pager
+bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 bin/bundler-audit check --update
+bin/importmap audit
+bin/secret-scan
+RAILS_ENV=test bin/rails db:seed:replant
 bin/rails assets:precompile
 ```
 
-The automated suite covers authentication and expiry, encryption at rest,
-transaction search/sort/signs, growth math, insight redaction and limits, provider
-adapters, webhook rejection, pagination parameter preservation, and Plaid cursor
-reconciliation.
+`bin/ci` runs this canonical sequence. The Rails suite enforces 100% line, branch,
+and per-file coverage for executable application Ruby. Browser tests exercise the
+owner workflows without external services, WebMock rejects unstubbed external Ruby
+HTTP, and the secret scanner checks both the working tree and Git history. GitHub
+Actions additionally runs pinned TruffleHog scanning and refuses Brakeman warnings,
+scanner errors, or an outdated Brakeman release.
+
+The complete definition of done is in `TESTING.md`: tests-first behavior changes,
+a regression test for every defect, positive/negative/boundary/failure paths, and
+mandatory security assertions for authentication, financial data, credentials,
+encryption, logging, rendering, and network behavior. Skipped tests, real external
+calls, live credentials, coverage exclusions, and unresolved Critical, High, or
+Medium findings are not accepted.
 
 ## Known limitations
 

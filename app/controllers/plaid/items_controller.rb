@@ -11,7 +11,7 @@ module Plaid
       )
       render json: { link_token: PlaidClient.build.link_token_create(request).link_token }
     rescue ::Plaid::ApiError => error
-      safe_error = PlaidError.from_api(error)
+      safe_error = ::PlaidError.from_api(error)
       render json: { error: safe_error.message, code: safe_error.code }, status: :unprocessable_entity
     end
 
@@ -28,7 +28,7 @@ module Plaid
       redirect_to accounts_path,
         notice: "#{result.institution_name} was disconnected and #{helpers.pluralize(result.account_count, "cached account")} was removed.",
         status: :see_other
-    rescue PlaidError, KeyError => error
+    rescue ::PlaidError, KeyError => error
       redirect_to accounts_path, alert: "The connection could not be removed: #{error.message}", status: :see_other
     end
   end

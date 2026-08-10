@@ -35,7 +35,10 @@ class User < ApplicationRecord
   # simultaneous failed requests from overwriting each other's attempt count.
   def record_failed_login!
     with_lock do
-      self.failed_login_attempts = 0 if locked_until.present? && !locked_until.future?
+      if locked_until.present? && !locked_until.future?
+        self.failed_login_attempts = 0
+        self.locked_until = nil
+      end
       self.failed_login_attempts += 1
       self.locked_until = LOGIN_LOCKOUT_DURATION.from_now if failed_login_attempts >= MAX_FAILED_LOGIN_ATTEMPTS
       save!(validate: false)

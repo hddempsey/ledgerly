@@ -7,7 +7,8 @@
     <%= form.select :provider_type, [["Ollama native", "ollama"], ["OpenAI compatible", "openai_compatible"]] %>
     <%= form.label :base_url %><%= form.url_field :base_url, required: true %>
     <%= form.label :model_identifier, "Model name" %><%= form.text_field :model_identifier, required: true %>
-    <%= form.label :api_key, "API key (optional; encrypted)" %><%= form.password_field :api_key, value: @model_setting.api_key, autocomplete: "off" %>
+    <%= form.label :api_key, "API key (optional; encrypted)" %><%= form.password_field :api_key, value: nil, placeholder: (@model_setting.api_key.present? ? "Saved — enter a replacement" : nil), autocomplete: "new-password" %>
+    <% if @model_setting.api_key.present? %><label><%= check_box_tag "model_setting[remove_api_key]", "1", false %> Remove the saved API key</label><% end %>
     <%= form.label :timeout_seconds %><%= form.number_field :timeout_seconds, min: 1, max: 300 %>
     <div class="actions"><%= form.submit "Save settings", class: "button primary" %></div>
   <% end %>

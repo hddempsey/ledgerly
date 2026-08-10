@@ -11,4 +11,5 @@
 /storage/*.sqlite3*
 /storage/first_run_setup_token*
 /public/assets
+/coverage
 /config/master.key

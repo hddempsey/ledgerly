@@ -5,6 +5,8 @@
 # See the ActiveSupport::ParameterFilter documentation for supported notations and behaviors.
 Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :public_token, :access_token, :api_key,
-  :context_preview, :result_markdown, :transactions, :payload, :_key, :crypt,
-  :salt, :certificate, :otp, :ssn, :cvv, :cvc
+  :context_preview, :result_markdown, :transactions, :metadata, :payload, :_key, :crypt,
+  :salt, :certificate, :otp, :ssn, :cvv, :cvc, :item_id, :account_id,
+  :account_ids, :institution_id, :mask, :amount, :balance, :contribution,
+  :annual_return, :date_from, :date_to, /\Aq\z/i
 ]

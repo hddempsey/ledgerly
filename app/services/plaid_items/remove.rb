@@ -20,7 +20,9 @@ module PlaidItems
       @client.item_remove(Plaid::ItemRemoveRequest.new(access_token: @item.access_token))
       PlaidItem.transaction do
         @item.destroy!
-        institution&.destroy! unless institution.plaid_items.exists? || institution.accounts.exists?
+        if institution && !institution.plaid_items.exists? && !institution.accounts.exists?
+          institution.destroy!
+        end
       end
       result
     rescue Plaid::ApiError => error

@@ -2,6 +2,7 @@ class InsightRun < ApplicationRecord
   belongs_to :user
   encrypts :context_preview
   encrypts :result_markdown
+  attr_readonly :account_ids, :date_from, :date_to, :context_preview, :transaction_count
 
   enum :status, { draft: "draft", queued: "queued", running: "running", completed: "completed", failed: "failed" }, validate: true
   validates :date_from, :date_to, presence: true

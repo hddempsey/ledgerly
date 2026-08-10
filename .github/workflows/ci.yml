@@ -19,10 +19,26 @@ jobs:
           bundler-cache: true
 
       - name: Scan for common Rails security vulnerabilities using static analysis
-        run: bin/brakeman --no-pager
+        run: bin/brakeman --no-pager --exit-on-warn --exit-on-error --ensure-latest 7
 
       - name: Scan for known security vulnerabilities in gems used
-        run: bin/bundler-audit
+        run: bin/bundler-audit check --update
+
+  scan_secrets:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout complete repository history
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Scan the checked-out tree and full history for secrets
+        uses: trufflesecurity/trufflehog@a7082b69f5bc6167bbe27ebab82bf6707f267bf6
+        with:
+          base: ""
+          head: ${{ github.sha }}
+          version: "3.96.0"
 
   scan_js:
     runs-on: ubuntu-latest
@@ -85,10 +101,19 @@ jobs:
 
       - name: Run tests
         env:
+          CI: "1"
           RAILS_ENV: test
           # RAILS_MASTER_KEY: ${{ secrets.RAILS_MASTER_KEY }}
           # REDIS_URL: redis://localhost:6379/0
         run: bin/rails db:test:prepare test
+
+      - name: Verify test seeds
+        env:
+          RAILS_ENV: test
+        run: bin/rails db:seed:replant
+
+      - name: Compile assets
+        run: bin/rails assets:precompile
 
   system-test:
     runs-on: ubuntu-latest

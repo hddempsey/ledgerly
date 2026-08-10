@@ -15,7 +15,7 @@ module Plaid
     rescue KeyError
       render json: { error: "Plaid credentials are not configured." }, status: :unprocessable_entity
     rescue ::Plaid::ApiError => error
-      safe_error = PlaidError.from_api(error)
+      safe_error = ::PlaidError.from_api(error)
       render json: { error: safe_error.message, code: safe_error.code }, status: :unprocessable_entity
     end
   end

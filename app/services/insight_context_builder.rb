@@ -17,6 +17,19 @@ class InsightContextBuilder
     @date_to = date_to
   end
 
+  # The approved JSON is the immutable financial payload. Both preview creation
+  # and the background job use this method so a later sync cannot silently add
+  # transactions after the owner has reviewed the preview.
+  def self.messages_for_preview(preview)
+    user_content = <<~CONTENT
+      Analyze only the JSON data inside the delimiters.
+      <approved_transaction_context>
+      #{preview}
+      </approved_transaction_context>
+    CONTENT
+    [ { role: "system", content: SYSTEM_PROMPT }, { role: "user", content: user_content } ]
+  end
+
   def call
     raise ArgumentError, "Select at least one account." if @accounts.empty?
 
@@ -41,12 +54,6 @@ class InsightContextBuilder
       scope: { date_from: @date_from, date_to: @date_to, accounts: labels.values },
       transactions: records
     )
-    user_content = <<~CONTENT
-      Analyze only the JSON data inside the delimiters.
-      <approved_transaction_context>
-      #{preview}
-      </approved_transaction_context>
-    CONTENT
-    Result.new(messages: [ { role: "system", content: SYSTEM_PROMPT }, { role: "user", content: user_content } ], preview:, count:)
+    Result.new(messages: self.class.messages_for_preview(preview), preview:, count:)
   end
 end

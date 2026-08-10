@@ -15,19 +15,26 @@ export default class extends Controller {
       const handler = window.Plaid.create({
         token: tokenResponse.link_token,
         onSuccess: async (publicToken, metadata) => {
-          if (this.hasItemIdValue) {
-            const response = await this.post(`/plaid/items/${this.itemIdValue}/complete_update`, {})
+          try {
+            if (this.hasItemIdValue) {
+              const response = await this.post(`/plaid/items/${this.itemIdValue}/complete_update`, {})
+              window.location.assign(response.redirect_url)
+              return
+            }
+            // The short-lived public token goes straight to Rails. The long-lived
+            // access token is created and encrypted only on the server.
+            const response = await this.post("/plaid/exchange", {
+              public_token: publicToken,
+              product: this.productValue,
+              // Plaid Link metadata also includes account names, masks, and IDs.
+              // The server needs only the institution identity for display.
+              metadata: this.institutionMetadata(metadata)
+            })
             window.location.assign(response.redirect_url)
-            return
+          } catch (error) {
+            this.element.disabled = false
+            window.alert(error.message || "The request could not be completed.")
           }
-          // The short-lived public token goes straight to Rails. The long-lived
-          // access token is created and encrypted only on the server.
-          const response = await this.post("/plaid/exchange", {
-            public_token: publicToken,
-            product: this.productValue,
-            metadata
-          })
-          window.location.assign(response.redirect_url)
         },
         onExit: () => { this.element.disabled = false }
       })
@@ -38,11 +45,23 @@ export default class extends Controller {
     }
   }
 
+  institutionMetadata(metadata) {
+    const institution = metadata?.institution
+    if (!institution) return {}
+    return {
+      institution: {
+        institution_id: institution.institution_id,
+        name: institution.name
+      }
+    }
+  }
+
   loadPlaid() {
     if (window.Plaid) return Promise.resolve()
     return new Promise((resolve, reject) => {
       const script = document.createElement("script")
       script.src = "https://cdn.plaid.com/link/v2/stable/link-initialize.js"
+      script.nonce = document.querySelector("meta[name='csp-nonce']")?.content || ""
       script.onload = resolve
       script.onerror = () => reject(new Error("Plaid Link could not be loaded."))
       document.head.appendChild(script)
@@ -50,15 +69,24 @@ export default class extends Controller {
   }
 
   async post(url, body) {
+    // Rails omits the token in test mode, where forgery protection is disabled.
+    // In normal use, include it so every state-changing Plaid request is covered
+    // by Rails' CSRF verification.
+    const csrfToken = document.querySelector("meta[name='csrf-token']")?.content
+    const headers = { "Content-Type": "application/json" }
+    if (csrfToken) headers["X-CSRF-Token"] = csrfToken
+
     const response = await fetch(url, {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CSRF-Token": document.querySelector("meta[name='csrf-token']").content
-      },
+      headers,
       body: JSON.stringify(body)
     })
-    const json = await response.json()
+    let json
+    try {
+      json = await response.json()
+    } catch (_error) {
+      throw new Error("The request could not be completed.")
+    }
     if (!response.ok) throw new Error(json.error || "The request could not be completed.")
     return json
   }

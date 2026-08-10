@@ -5,14 +5,16 @@ CI.run do
 
   step "Style: Ruby", "bin/rubocop"
 
-  step "Security: Gem audit", "bin/bundler-audit"
+  step "Security: Secret scan", "bin/secret-scan"
+  step "Security: Gem audit", "bin/bundler-audit check --update"
   step "Security: Importmap vulnerability audit", "bin/importmap audit"
-  step "Security: Brakeman code analysis", "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
-  step "Tests: Rails", "bin/rails test"
+  brakeman = "bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error"
+  brakeman += " --ensure-latest 7" if ENV["GITHUB_ACTIONS"] == "true"
+  step "Security: Brakeman code analysis", brakeman
+  step "Tests: Rails with complete coverage", "env CI=1 bin/rails test"
   step "Tests: Seeds", "env RAILS_ENV=test bin/rails db:seed:replant"
-
-  # Optional: Run system tests
-  # step "Tests: System", "bin/rails test:system"
+  step "Tests: System", "bin/rails db:test:prepare test:system"
+  step "Assets: Compile", "bin/rails assets:precompile"
 
   # Optional: set a green GitHub commit status to unblock PR merge.
   # Requires the `gh` CLI and `gh extension install basecamp/gh-signoff`.

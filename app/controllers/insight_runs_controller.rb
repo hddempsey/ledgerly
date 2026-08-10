@@ -40,10 +40,23 @@ class InsightRunsController < ApplicationController
   end
 
   def send_to_model
-    if @insight_run.draft?
+    queued = @insight_run.with_lock do
+      next false unless @insight_run.draft?
+
       @insight_run.update!(status: :queued, sent_at: Time.current)
-      InsightAnalysisJob.perform_later(@insight_run.id)
-      redirect_to @insight_run, notice: "Approved context queued for analysis."
+      true
+    end
+    if queued
+      if InsightAnalysisJob.perform_later(@insight_run.id)
+        redirect_to @insight_run, notice: "Approved context queued for analysis."
+      else
+        @insight_run.update!(
+          status: :failed,
+          error_message: "The approved analysis could not be queued.",
+          completed_at: Time.current
+        )
+        redirect_to @insight_run, alert: "The approved analysis could not be queued."
+      end
     else
       redirect_to @insight_run, alert: "This analysis has already been sent."
     end

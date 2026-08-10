@@ -1,6 +1,10 @@
 <section id="<%= dom_id(insight_run) %>" class="panel">
   <div class="panel-heading"><h2>Exact approved context</h2><span class="status <%= insight_run.status %>"><%= insight_run.status.humanize %></span></div>
   <pre class="context-preview"><%= insight_run.context_preview %></pre>
+  <details class="safety-instruction">
+    <summary>Fixed safety instruction sent with this preview</summary>
+    <pre><%= InsightContextBuilder::SYSTEM_PROMPT %></pre>
+  </details>
   <% if insight_run.draft? %>
     <div class="approval-box"><p><strong>Ready to transmit?</strong> This sends only the context shown above to your configured provider.</p><%= button_to "Send this context", send_to_model_insight_run_path(insight_run), class: "button primary", data: { turbo_confirm: "Send exactly this preview to the configured model server?" } %></div>
   <% elsif insight_run.queued? || insight_run.running? %>

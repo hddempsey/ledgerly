@@ -64,4 +64,10 @@ group :test do
   # Use system testing [https://guides.rubyonrails.org/testing.html#system-testing]
   gem "capybara"
   gem "selenium-webdriver"
+
+  # Measure both line and branch coverage for every project-owned Ruby file.
+  gem "simplecov", require: false
+
+  # Fail tests that accidentally contact real Plaid or model-provider services.
+  gem "webmock", require: false
 end

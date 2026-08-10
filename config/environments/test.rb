@@ -15,8 +15,9 @@ Rails.application.configure do
   # loading is working properly before deploying your code.
   config.eager_load = ENV["CI"].present?
 
-  # Configure public file server for tests with cache-control for performance.
-  config.public_file_server.headers = { "cache-control" => "public, max-age=3600" }
+  # Route assets through Rails so browser tests never pick up a stale local
+  # precompile from public/assets.
+  config.public_file_server.enabled = false
 
   # Show full error reports.
   config.consider_all_requests_local = true

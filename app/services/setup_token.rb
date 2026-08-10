@@ -3,7 +3,8 @@ require "securerandom"
 
 class SetupToken
   # Tests use a different file so they cannot consume a developer's real token.
-  PATH = Rails.root.join("storage", Rails.env.test? ? "first_run_setup_token.test" : "first_run_setup_token")
+  FILENAMES = { true => "first_run_setup_token.test", false => "first_run_setup_token" }.freeze
+  PATH = Rails.root.join("storage", FILENAMES.fetch(Rails.env.test?))
 
   def self.generate!
     token = SecureRandom.urlsafe_base64(32)

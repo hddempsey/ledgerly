@@ -10,7 +10,8 @@ module Plaid
 
       payload = JSON.parse(raw_body)
       item = PlaidItem.find_by(plaid_item_id: payload["item_id"])
-      PlaidSyncJob.perform_later(item.id) if item
+      return head :service_unavailable if item && !PlaidSyncJob.perform_later(item.id)
+
       head :accepted
     rescue JSON::ParserError
       head :bad_request

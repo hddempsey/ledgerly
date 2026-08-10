@@ -29,6 +29,9 @@ Stimulus, Solid Queue, and Active Record Encryption.
 - Prefer Plaid Sandbox and the existing environment-isolated launch scripts.
 - Preserve the existing password, durable-session, CSRF, lockout, and webhook
   signature-verification protections.
+- Follow `TESTING.md` for every change. Behavior changes start with a failing test,
+  defects receive regression tests, and executable application Ruby remains at
+  100% line, branch, and per-file coverage.
 - Any architectural, security, setup, or user-visible behavior change also updates
   `README_FOR_USER.md`.
 
@@ -50,12 +53,16 @@ Stimulus, Solid Queue, and Active Record Encryption.
 1. First-run setup creates the single owner and closes registration.
 2. Plaid Link creates a short-lived browser public token; Rails exchanges it and
    stores the encrypted access token on the backend.
-3. Account refresh synchronizes metadata, transactions, investments, and daily
-   balance snapshots through idempotent services and Solid Queue.
+3. Account refresh stages remote account, transaction, and investment responses
+   before applying one short atomic local transaction. Solid Queue serializes
+   duplicate jobs per Plaid Item, stale prepared snapshots are rejected at commit,
+   staging is bounded, and the services remain idempotent.
 4. Growth projections use the latest real balance plus per-account assumptions;
    they do not invent historical snapshots.
-5. Insight runs build a bounded, redacted transaction context, show a preview, and
-   call a configured local/model-compatible provider only after approval.
+5. Insight runs build and encrypt a bounded, redacted transaction context, show the
+   exact JSON plus its fixed safety instruction, and send that frozen JSON only
+   after approval. The background job never reconstructs approved financial data
+   or automatically resends an interrupted delivery.
 
 ## Normal commands
 
@@ -70,18 +77,22 @@ bin/dev-sandbox
 bin/dev-production
 
 # Verification
-bin/rails test
+CI=1 bin/rails test
+bin/rails db:test:prepare test:system
 bin/rubocop
-bin/brakeman --no-pager
+bin/brakeman --quiet --no-pager --exit-on-warn --exit-on-error
 bin/bundler-audit check --update
+bin/importmap audit
+bin/secret-scan
+RAILS_ENV=test bin/rails db:seed:replant
 bin/rails assets:precompile
 ```
 
 The app is expected at `http://127.0.0.1:3000`. Keep `.env`, SQLite databases,
 setup tokens, and encryption keys local and ignored. For changes, inspect the
-current branch and working tree first, make the smallest focused edit, add or
-adjust a narrow regression test when behavior changes, and run the most relevant
-verification before reporting completion. Do not push, delete, or rewrite anything
+current branch and working tree first, make the smallest focused edit, begin every
+behavior change with a failing test, and run the full `TESTING.md` definition of
+done before reporting completion. Do not push, delete, or rewrite anything
 without explicit user permission. Before committing, review `git status --short`,
 `git diff --cached --name-only`, and the staged diff for accidental credentials.
 
