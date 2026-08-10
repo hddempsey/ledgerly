@@ -15,7 +15,7 @@ gem "turbo-rails"
 # Hotwire's modest JavaScript framework [https://stimulus.hotwired.dev]
 gem "stimulus-rails"
 gem "bcrypt", "~> 3.1"
-gem "plaid", "~> 38.0"
+gem "plaid", "~> 49.0"
 gem "commonmarker", "~> 2.0"
 gem "chartkick", "~> 5.0"
 # Plaid signs webhook verification headers as JSON Web Tokens.
