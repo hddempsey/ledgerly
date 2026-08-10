@@ -101,7 +101,9 @@ class PlaidControllersTest < ActionDispatch::IntegrationTest
   end
 
   test "exchange handles missing tokens and optional institution lookup failure" do
-    post plaid_exchange_path, params: {}
+    with_singleton_method(PlaidClient, :build, -> { raise "missing input must be rejected before credentials are loaded" }) do
+      post plaid_exchange_path, params: {}
+    end
     assert_response :unprocessable_entity
     assert_equal "A Link public token is required.", response.parsed_body.fetch("error")
 

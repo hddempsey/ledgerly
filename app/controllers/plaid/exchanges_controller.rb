@@ -1,9 +1,12 @@
 module Plaid
   class ExchangesController < ApplicationController
     def create
+      # Reject malformed local input before loading Plaid credentials or
+      # constructing a client that could make an external request.
+      public_token = params.require(:public_token)
       client = PlaidClient.build
       exchange = client.item_public_token_exchange(
-        ::Plaid::ItemPublicTokenExchangeRequest.new(public_token: params.require(:public_token))
+        ::Plaid::ItemPublicTokenExchangeRequest.new(public_token:)
       )
       item = current_user.plaid_items.create!(
         institution: upsert_institution(client),

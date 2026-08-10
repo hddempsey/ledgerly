@@ -313,9 +313,11 @@ bin/rails assets:precompile
 `bin/ci` runs this canonical sequence. The Rails suite enforces 100% line, branch,
 and per-file coverage for executable application Ruby. Browser tests exercise the
 owner workflows without external services, WebMock rejects unstubbed external Ruby
-HTTP, and the secret scanner checks both the working tree and Git history. GitHub
-Actions additionally runs pinned TruffleHog scanning and refuses Brakeman warnings,
-scanner errors, or an outdated Brakeman release.
+HTTP, and the deterministic secret scanner checks high-confidence credential formats
+in both the working tree and Git history. GitHub Actions reruns that guard and adds a
+pinned TruffleHog scan that fails for verified credentials or findings whose
+verification could not complete. It also refuses Brakeman warnings, scanner errors,
+or an outdated Brakeman release.
 
 The complete definition of done is in `TESTING.md`: tests-first behavior changes,
 a regression test for every defect, positive/negative/boundary/failure paths, and

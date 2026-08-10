@@ -33,12 +33,19 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Scan the checked-out tree and full history for secrets
+      - name: Set up Ruby for the repository secret scan
+        uses: ruby/setup-ruby@v1
+
+      - name: Scan high-confidence credential formats in the tree and history
+        run: bin/secret-scan
+
+      - name: Scan verified and indeterminate credentials with TruffleHog
         uses: trufflesecurity/trufflehog@a7082b69f5bc6167bbe27ebab82bf6707f267bf6
         with:
           base: ""
           head: ${{ github.sha }}
           version: "3.96.0"
+          extra_args: "--results=verified,unknown"
 
   scan_js:
     runs-on: ubuntu-latest

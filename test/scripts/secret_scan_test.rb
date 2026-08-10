@@ -3,6 +3,13 @@ require_relative "../../script/secret_scan"
 require "stringio"
 
 class SecretScanTest < ActiveSupport::TestCase
+  test "GitHub combines the strict repository scan with actionable TruffleHog results" do
+    workflow = File.read(Rails.root.join(".github/workflows/ci.yml"))
+
+    assert_includes workflow, "run: bin/secret-scan"
+    assert_includes workflow, 'extra_args: "--results=verified,unknown"'
+  end
+
   test "detects high-confidence secrets without returning their values" do
     secret = "sk-#{"a" * 24}"
     finding = LedgerlySecretScanner.new.findings_in(secret, source: "example.txt").sole

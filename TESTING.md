@@ -72,7 +72,9 @@ bin/rails assets:precompile
 ```
 
 Brakeman runs offline locally. GitHub Actions additionally requires a recent
-Brakeman release and runs an immutable-version TruffleHog scan over the checked-out
-tree and complete Git history. A change is not complete with a skipped test, known
-scanner error, warning, vulnerability, secret finding, coverage gap, or unresolved
-Critical, High, or Medium security finding.
+Brakeman release, reruns the deterministic high-confidence tree/history secret scan,
+and runs immutable-version TruffleHog over the complete history. TruffleHog fails on
+verified credentials and verification errors; synthetic unverified fixtures remain
+covered by the deterministic scanner's exact fixture rules. A change is not complete
+with a skipped test, known scanner error, warning, vulnerability, secret finding,
+coverage gap, or unresolved Critical, High, or Medium security finding.
