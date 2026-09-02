@@ -16,7 +16,7 @@ gem "turbo-rails"
 gem "stimulus-rails"
 gem "bcrypt", "~> 3.1"
 gem "plaid", "~> 38.0"
-gem "commonmarker", "~> 2.0"
+gem "commonmarker", "~> 2.10"
 gem "chartkick", "~> 5.0"
 # Plaid signs webhook verification headers as JSON Web Tokens.
 gem "jwt", "~> 3.1"
