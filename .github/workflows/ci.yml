@@ -40,7 +40,7 @@ jobs:
         run: bin/secret-scan
 
       - name: Scan other credential families with TruffleHog
-        uses: trufflesecurity/trufflehog@a7082b69f5bc6167bbe27ebab82bf6707f267bf6
+        uses: trufflesecurity/trufflehog@080c22fb8ea3107163b9dbcc33396a41c518b990
         with:
           base: ""
           head: ${{ github.sha }}
