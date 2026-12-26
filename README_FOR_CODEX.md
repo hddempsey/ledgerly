@@ -9,7 +9,7 @@ connects to Plaid, stores normalized banking and investment data in SQLite, show
 transactions and balances, projects account growth, and supports optional local or
 OpenAI-compatible model analysis.
 
-The current stack is Ruby 3.4.10, Rails 8.1.3.1, Plaid 38.0.0, SQLite, Hotwire,
+The current stack is Ruby 3.4.13, Rails 8.1.4.1, Plaid 38.0.0, SQLite, Hotwire,
 Stimulus, Solid Queue, and Active Record Encryption.
 
 ## Non-negotiable boundaries

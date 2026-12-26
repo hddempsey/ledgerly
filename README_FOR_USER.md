@@ -17,7 +17,7 @@ Sandbox-first. It is not financial advice.
 
 ## Setup
 
-The repository pins Ruby 3.4.10 in both `.ruby-version` and `.tool-versions`.
+The repository pins Ruby 3.4.13 in both `.ruby-version` and `.tool-versions`.
 Rails is 8.1.x.
 
 If you use `mise` or `asdf` (or have Homebrew `ruby@3.4` installed):
