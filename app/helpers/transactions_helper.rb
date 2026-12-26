@@ -7,6 +7,6 @@ module TransactionsHelper
   end
 
   def transaction_query(overrides = {})
-    params.permit(:view, :account_id, :q, :sort, :page).to_h.merge(overrides)
+    params.permit(:view, :account_id, :group_id, :q, :sort, :page, account_ids: []).to_h.merge(overrides)
   end
 end

@@ -141,12 +141,17 @@ institution connection remain accounts inside one Item.
 
 ## Transactions and accounts
 
-Transactions can be viewed across all accounts or by one account. Search runs on the
+Choose any accounts and click **Apply selection**. Clearing every checkbox gives
+an empty result. **Save group** stores the applied accounts. Reuse a name to
+replace its membership or select **Make default** to open that group on sign-in.
+Filtering leaves bank connections and imported history intact.
+
+Search runs on the
 server across full name, merchant name, and original description. Sort and account
 parameters survive 50-row pagination:
 
 ```text
-view, account_id, q, sort, page
+view, account_id, account_ids[], group_id, q, sort, page
 ```
 
 Plaid's amount convention is positive for money leaving an account. Ledgerly flips

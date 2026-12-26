@@ -11,6 +11,7 @@ class User < ApplicationRecord
   has_many :sessions, dependent: :destroy
   has_many :plaid_items, dependent: :destroy
   has_many :institutions, dependent: :destroy
+  has_many :account_groups, dependent: :destroy
   has_many :accounts, dependent: :destroy
   has_many :transactions, dependent: :destroy
   has_many :securities, dependent: :destroy

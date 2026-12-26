@@ -10,7 +10,19 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_07_29_000300) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000000) do
+  create_table "account_groups", force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.boolean "favorite", default: false, null: false
+    t.json "member_ids", default: [], null: false
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.integer "user_id", null: false
+    t.index ["user_id", "name"], name: "index_account_groups_on_user_id_and_name", unique: true
+    t.index ["user_id"], name: "index_account_groups_on_user_id"
+    t.index ["user_id"], name: "one_default_group", unique: true, where: "favorite = 1"
+  end
+
   create_table "accounts", force: :cascade do |t|
     t.string "account_type", null: false
     t.decimal "available_balance", precision: 18, scale: 2
@@ -203,6 +215,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_07_29_000300) do
     t.index "lower(email)", name: "index_users_on_lower_email", unique: true
   end
 
+  add_foreign_key "account_groups", "users"
   add_foreign_key "accounts", "institutions"
   add_foreign_key "accounts", "plaid_items"
   add_foreign_key "accounts", "users"

@@ -3,14 +3,10 @@ class TransactionsController < ApplicationController
 
   def index
     @accounts = current_user.accounts.ordered
-    @view = params[:view].presence_in(%w[all account]) || "all"
+    @groups = current_user.account_groups.order(:name)
+    @selected_ids = selected_ids
     @sort = params[:sort].presence_in(%w[recent name amount]) || "recent"
-    @account = current_user.accounts.find_by(id: params[:account_id]) if @view == "account"
-
-    # Starting from current_user is the ownership boundary. Even a guessed
-    # account ID can never expand this query to another user's records.
-    scope = current_user.transactions.visible.includes(account: :institution)
-    scope = scope.where(account: @account) if @account
+    scope = current_user.transactions.visible.where(account_id: @selected_ids).includes(account: :institution)
     scope = scope.search(params[:q]).sorted(@sort)
 
     @page = [ params[:page].to_i, 1 ].max
@@ -18,5 +14,19 @@ class TransactionsController < ApplicationController
     @total_pages = [ (@total_count.to_f / PER_PAGE).ceil, 1 ].max
     @page = @total_pages if @page > @total_pages
     @transactions = scope.offset((@page - 1) * PER_PAGE).limit(PER_PAGE)
+  end
+
+  private
+
+  def selected_ids
+    ids = @accounts.map(&:id)
+    case params[:view]
+    when "all" then ids
+    when "account" then ids & [ params[:account_id].to_i ]
+    when "custom" then ids & Array(params.permit(account_ids: [])[:account_ids]).map(&:to_i)
+    else
+      @group = params[:group_id] ? @groups.find(params[:group_id]) : @groups.find(&:favorite?)
+      @group ? ids & @group.member_ids : ids
+    end
   end
 end

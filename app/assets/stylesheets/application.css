@@ -119,3 +119,8 @@ dt { color: var(--muted); font-size: .8rem; } dd { margin: 0; font-weight: 650; 
   .approval-box { align-items: stretch; flex-direction: column; }
   .connection-row { align-items: stretch; flex-direction: column; }
 }
+
+.selection .actions { align-items: center; }
+.selection .check-card { margin: 0; overflow-wrap: anywhere; }
+.selection summary { margin: .75rem 0; color: var(--green-dark); font-weight: 650; cursor: pointer; }
+.selection input { max-width: 100%; }

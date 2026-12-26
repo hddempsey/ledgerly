@@ -8,12 +8,44 @@
   <%= button_to "Refresh data", refresh_accounts_path, class: "button secondary" %>
 </header>
 
-<nav class="account-tabs" aria-label="Transaction account view">
-  <%= link_to "All accounts", transactions_path(transaction_query(view: "all", account_id: nil, page: 1)), class: ["tab", ("active" if @view == "all")] %>
-  <% @accounts.each do |account| %>
-    <%= link_to account.display_name, transactions_path(transaction_query(view: "account", account_id: account.id, page: 1)), class: ["tab", ("active" if @account == account)] %>
+<section class="panel selection">
+  <nav class="account-tabs" aria-label="Account groups">
+    <%= link_to "All accounts", transactions_path(view: "all"), class: ["tab", ("active" if !@group && @selected_ids.size == @accounts.size)] %>
+    <% @groups.each do |group| %>
+      <%= link_to transactions_path(group_id: group.id), class: ["tab", ("active" if @group == group)] do %>
+        <%= group.name %><%= " · Default" if group.favorite? %>
+      <% end %>
+    <% end %>
+  </nav>
+  <%= form_with url: transactions_path, method: :get do %>
+    <%= hidden_field_tag :view, "custom" %>
+    <div class="actions">
+      <% @accounts.each do |account| %>
+        <label class="check-card">
+          <%= check_box_tag "account_ids[]", account.id, @selected_ids.include?(account.id), id: dom_id(account) %>
+          <%= account.display_name %>
+        </label>
+      <% end %>
+      <%= submit_tag "Apply selection", class: "button secondary" %>
+    </div>
   <% end %>
-</nav>
+  <% if @selected_ids.any? %>
+    <details>
+      <summary>Save group</summary>
+      <%= form_with url: account_groups_path, class: "actions" do |f| %>
+        <% @selected_ids.each do |id| %>
+          <%= hidden_field_tag "account_ids[]", id, id: nil %>
+        <% end %>
+        <%= f.text_field :group_name, value: @group&.name, required: true, maxlength: 60, pattern: '.*\S.*', placeholder: "Group name", aria: { label: "Group name" } %>
+        <label class="check-card"><%= f.check_box :favorite, checked: @group&.favorite? %> Make default</label>
+        <%= f.submit "Save selection", class: "button primary" %>
+      <% end %>
+      <small>Saves the applied selection. Reuse a name to replace that group.</small>
+    </details>
+  <% else %>
+    <p class="muted">No accounts selected.</p>
+  <% end %>
+</section>
 
 <%= turbo_frame_tag "transactions" do %>
   <%= render "list" %>
