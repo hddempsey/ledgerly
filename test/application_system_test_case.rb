@@ -9,4 +9,11 @@ ENV["SE_AVOID_STATS"] = "true"
 # a visible Chrome window during local test runs.
 class ApplicationSystemTestCase < ActionDispatch::SystemTestCase
   driven_by :selenium, using: :headless_chrome, screen_size: [ 1400, 1400 ]
+
+  # Chrome rejects Capybara 3.40's wildcard storage origin. Discard the
+  # entire browser profile between tests so no session or storage survives.
+  def after_teardown
+    page.driver.quit
+    super
+  end
 end
