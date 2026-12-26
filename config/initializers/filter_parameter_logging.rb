@@ -7,6 +7,6 @@ Rails.application.config.filter_parameters += [
   :passw, :email, :secret, :token, :public_token, :access_token, :api_key,
   :context_preview, :result_markdown, :transactions, :metadata, :payload, :_key, :crypt,
   :salt, :certificate, :otp, :ssn, :cvv, :cvc, :item_id, :account_id,
-  :account_ids, :group_name, :institution_id, :mask, :amount, :balance, :contribution,
+  :account_ids, :spending_preferences, :transaction_id, :budget_ids, :category, :due, :group_name, :institution_id, :mask, :amount, :balance, :contribution,
   :annual_return, :date_from, :date_to, /\Aq\z/i
 ]

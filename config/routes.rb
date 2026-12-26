@@ -4,6 +4,7 @@ Rails.application.routes.draw do
   resource :setup, only: %i[new create]
   get "setup", to: "setups#new"
   resource :session, only: %i[new create destroy]
+  resources :spending_preferences, only: :create
   resources :account_groups, only: :create
   resources :transactions, only: :index
   resources :accounts, only: :index do

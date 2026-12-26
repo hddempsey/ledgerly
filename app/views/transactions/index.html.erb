@@ -3,7 +3,7 @@
   <div>
     <p class="eyebrow">Activity</p>
     <h1>Transactions</h1>
-    <p class="muted">Searchable local records from every connected account.</p>
+    <p class="muted">Review spending and plan the rest of the month.</p>
   </div>
   <%= button_to "Refresh data", refresh_accounts_path, class: "button secondary" %>
 </header>
@@ -23,7 +23,7 @@
       <% @accounts.each do |account| %>
         <label class="check-card">
           <%= check_box_tag "account_ids[]", account.id, @selected_ids.include?(account.id), id: dom_id(account) %>
-          <%= account.display_name %>
+          <%= account.display_name %><small><%= "Outside budget" unless account.in_budget? %></small>
         </label>
       <% end %>
       <%= submit_tag "Apply selection", class: "button secondary" %>
@@ -46,6 +46,9 @@
     <p class="muted">No accounts selected.</p>
   <% end %>
 </section>
+
+<%= render "forecast" if @selected_ids.any? %>
+<%= render "preferences" %>
 
 <%= turbo_frame_tag "transactions" do %>
   <%= render "list" %>

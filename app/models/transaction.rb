@@ -34,6 +34,14 @@ class Transaction < ApplicationRecord
     -amount
   end
 
+  def merchant_key
+    (merchant_name.presence || name).strip.downcase
+  end
+
+  def series_key
+    [ account_id, amount.negative?, merchant_key ].join(":")
+  end
+
   def display_name
     name.presence || merchant_name.presence || original_description
   end

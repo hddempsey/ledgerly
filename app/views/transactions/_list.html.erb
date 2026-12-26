@@ -16,7 +16,7 @@
         <% @transactions.each do |transaction| %>
           <tr>
             <td><%= transaction.transaction_date.to_fs(:medium) %></td>
-            <td><strong><%= transaction.display_name %></strong><% if transaction.category.present? %><small><%= transaction.category %></small><% end %></td>
+            <td><strong><%= transaction.display_name %></strong><% if transaction.category.present? %><small><%= transaction.category %></small><% end %><%= render "correction", entry: transaction %></td>
             <td><span class="status <%= transaction.pending? ? "pending" : "posted" %>"><%= transaction.pending? ? "Pending" : "Posted" %></span></td>
             <td><%= transaction.account.display_name %></td>
             <td class="numeric amount <%= transaction.signed_amount.negative? ? "outflow" : "inflow" %>"><%= signed_currency(transaction) %></td>
@@ -29,7 +29,7 @@
   <div class="mobile-transactions">
     <% @transactions.each do |transaction| %>
       <article>
-        <div><strong><%= transaction.display_name %></strong><span><%= transaction.account.display_name %> · <%= transaction.transaction_date.to_fs(:medium) %></span></div>
+        <div><strong><%= transaction.display_name %></strong><span><%= transaction.account.display_name %> · <%= transaction.transaction_date.to_fs(:medium) %></span><%= render "correction", entry: transaction %></div>
         <div class="numeric"><strong class="<%= transaction.signed_amount.negative? ? "outflow" : "inflow" %>"><%= signed_currency(transaction) %></strong><span><%= transaction.pending? ? "Pending" : "Posted" %></span></div>
       </article>
     <% end %>

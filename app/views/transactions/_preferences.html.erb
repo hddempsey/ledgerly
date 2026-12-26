@@ -1,0 +1,44 @@
+<section class="panel spending-settings">
+  <% url = spending_preferences_path(account_ids: @selected_ids) %>
+  <details>
+    <summary>Budget accounts</summary>
+    <%= form_with url:, class: "stack" do %>
+      <%= hidden_field_tag :kind, "membership", id: nil %>
+      <% @accounts.each do |account| %>
+        <label><%= check_box_tag "budget_ids[]", account.id, account.in_budget?, id: nil %> Include <%= account.display_name %></label>
+      <% end %>
+      <%= submit_tag "Update budget accounts", class: "button secondary" %>
+    <% end %>
+  </details>
+  <details>
+    <summary>Exceptions · <%= @exceptions.size %></summary>
+    <p class="muted">Edit a posted transaction below to change its category or exclude it. A single correction takes priority over a merchant rule. Rules shown here originate in the selection.</p>
+    <% @exceptions.each do |kind, rule, source| %>
+      <%= form_with url:, class: "actions" do %>
+        <%= hidden_field_tag :transaction_id, source.id, id: nil %>
+        <%= hidden_field_tag :kind, kind, id: nil %>
+        <strong><%= kind == "merchant" ? "Merchant · #{source.merchant_key}" : "#{source.transaction_date} · #{source.display_name}" %></strong>
+        <label>Category <%= text_field_tag :category, rule["category"], maxlength: 80, id: nil %></label>
+        <label><%= check_box_tag :excluded, "1", rule["category"].nil?, id: nil %> Exclude</label>
+        <%= submit_tag "Update rule", class: "button secondary" %>
+        <%= button_tag "Disable", name: "reset", value: "1", class: "button ghost" %>
+      <% end %>
+    <% end %>
+  </details>
+  <details>
+    <summary>Recurring bills and deposits · <%= @forecast.recurring.size %></summary>
+    <p class="muted">Estimated from similar posted amounts and dates. Only eligible bills affect projected spending.</p>
+    <% @forecast.recurring.each do |item| %>
+      <%= form_with url:, class: "actions" do %>
+        <%= hidden_field_tag :transaction_id, item.source.id, id: nil %>
+        <%= hidden_field_tag :kind, "schedule", id: nil %>
+        <strong><%= item.source.display_name %> · <%= item.source.amount.negative? ? "Deposit" : "Bill" %> · <%= item.interval.inspect %><%= " · Dismissed" if item.dismissed %></strong>
+        <label>Next date <%= date_field_tag :due, item.due, id: nil %></label>
+        <label>Amount <%= number_field_tag :amount, item.amount, min: 0, step: "0.01", id: nil %></label>
+        <%= submit_tag "Update", class: "button secondary" %>
+        <%= button_tag "Dismiss", name: "dismissed", value: "1", class: "button ghost" %>
+        <%= button_tag "Reset", name: "reset", value: "1", class: "button ghost" %>
+      <% end %>
+    <% end %>
+  </details>
+</section>

@@ -1,0 +1,14 @@
+<% if entry.transaction_kind == "banking" && !entry.pending? %>
+  <details class="correction">
+    <summary><%= @forecast.category_for(entry) || "Excluded" %> · Edit</summary>
+    <%= form_with url: spending_preferences_path(account_ids: @selected_ids), data: { turbo_frame: "_top" }, class: "stack" do %>
+      <%= hidden_field_tag :transaction_id, entry.id, id: nil %>
+      <label>Category <%= text_field_tag :category, @forecast.category_for(entry), maxlength: 80, id: nil %></label>
+      <label><%= check_box_tag :excluded, "1", false, id: nil %> Exclude from spending</label>
+      <label>Apply to
+        <%= select_tag :kind, options_for_select([["This transaction", "transaction"], ["This and future · #{entry.merchant_key}", "merchant"]]), id: nil %>
+      </label>
+      <%= submit_tag "Save exception", class: "button secondary" %>
+    <% end %>
+  </details>
+<% end %>

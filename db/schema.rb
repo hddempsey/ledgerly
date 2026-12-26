@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_000100) do
   create_table "account_groups", force: :cascade do |t|
     t.datetime "created_at", null: false
     t.boolean "favorite", default: false, null: false
@@ -42,6 +42,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000000) do
     t.string "unofficial_currency_code"
     t.datetime "updated_at", null: false
     t.integer "user_id", null: false
+    t.boolean "budgeted"
     t.index ["institution_id"], name: "index_accounts_on_institution_id"
     t.index ["plaid_item_id"], name: "index_accounts_on_plaid_item_id"
     t.index ["user_id", "plaid_account_id"], name: "index_accounts_on_user_id_and_plaid_account_id", unique: true
@@ -212,6 +213,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_000000) do
     t.string "password_digest", null: false
     t.datetime "setup_completed_at"
     t.datetime "updated_at", null: false
+    t.text "spending_preferences"
     t.index "lower(email)", name: "index_users_on_lower_email", unique: true
   end
 

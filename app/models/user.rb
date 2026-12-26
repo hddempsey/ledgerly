@@ -2,6 +2,9 @@ class User < ApplicationRecord
   MAX_FAILED_LOGIN_ATTEMPTS = 5
   LOGIN_LOCKOUT_DURATION = 15.minutes
 
+  serialize :spending_preferences, coder: JSON, type: Hash
+  encrypts :spending_preferences
+
   # `has_secure_password` adds password hashing and `authenticate`; Rails stores
   # only a bcrypt digest in password_digest, never the original password.
   has_secure_password

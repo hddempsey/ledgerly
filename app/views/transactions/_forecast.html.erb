@@ -1,0 +1,76 @@
+<section class="panel forecast">
+  <div class="panel-heading">
+    <div>
+      <p class="eyebrow"><%= Date.current.strftime("%B %Y") %> · Month-end forecast</p>
+      <h2>Spending by category</h2>
+    </div>
+    <span class="status"><%= pluralize(@forecast.remaining_days, "day") %> left</span>
+  </div>
+  <div class="metrics">
+    <% [["Selected forecast", @forecast], ["Overall budget forecast", @budget]].each do |title, report| %>
+      <div>
+        <small><%= title %></small>
+        <strong><%= report.ready? ? number_to_currency(report.rows.values.sum(&:total)) : "Unavailable" %></strong>
+        <small><%= number_to_currency(report.rows.values.sum(&:posted)) %> posted · <%= number_to_currency(report.rows.values.sum(&:pending)) %> pending</small>
+      </div>
+    <% end %>
+  </div>
+  <% if @budget != @forecast %>
+    <p class="muted">Different account sets. Limits always compare against the overall budget. <%= link_to "Inspect budget accounts", transactions_path(view: "budget"), class: "text-link" %></p>
+  <% end %>
+  <% if !@forecast.ready? || !@budget.ready? %>
+    <p class="notice">Forecast withheld for empty sets, stale accounts or missing posted history. Review coverage or <%= link_to "check connections", accounts_path %>.</p>
+  <% end %>
+  <details class="coverage">
+    <summary>Coverage and calculation<%= " · Partial history" if [@budget, @forecast].any? { |r| r.days.values.any? { |days| days < 90 } } %></summary>
+    <p>Posted spending + remaining bills + flexible daily pace × days left. Pending charges are separate. USD only. History starts at the first known posted record, up to 90 days including quiet days.</p>
+    <% (@forecast.accounts | @budget.accounts).each do |account| %>
+      <% days = @forecast.days[account.id] || @budget.days[account.id] %>
+      <p><strong><%= account.display_name %></strong> · <%= days ? "#{days} days since #{Date.current - (days - 1)}" : "No history" %> · Last sync <%= account.last_synced_at&.to_fs(:short) || "unknown" %><%= " · Stale" if account.stale? %></p>
+    <% end %>
+  </details>
+  <% if @categories.empty? %><p class="muted">No spending categories yet.</p><% end %>
+  <% positive_spending = @forecast.rows.values.sum { |line| [line.total, 0].max } %>
+  <% @categories.each do |label| %>
+    <% row = @forecast.rows[label] %>
+    <% overall = @budget.rows[label] %>
+    <% limit = @limits[label] %>
+    <% difference = overall&.total.to_d - limit.to_d %>
+    <details class="category-row">
+      <summary>
+        <span><%= label %></span>
+        <span class="numeric"><small>Selected</small><%= @forecast.ready? ? number_to_currency(row&.total.to_d) : "—" %></span>
+        <span class="numeric"><small>Overall</small><%= @budget.ready? ? number_to_currency(overall&.total.to_d) : "—" %></span>
+        <% if limit && @budget.ready? %>
+          <span class="numeric <%= difference.positive? ? "outflow" : "inflow" %>"><%= number_to_currency(difference.abs) %> <%= difference.positive? ? "over" : "left" %></span>
+        <% else %>
+          <small><%= limit ? "Limit #{number_to_currency(limit)}" : "Set limit" %></small>
+        <% end %>
+        <% if @forecast.ready? && positive_spending.positive? %>
+          <meter aria-label="<%= label %> share of selected spending" max="<%= positive_spending.to_f %>" value="<%= [row&.total.to_f, 0].max %>"></meter>
+        <% end %>
+      </summary>
+      <%= form_with url: spending_preferences_path(account_ids: @selected_ids), class: "actions" do %>
+        <%= hidden_field_tag :kind, "limit", id: nil %>
+        <%= hidden_field_tag :category, label, id: nil %>
+        <label>Monthly limit <%= number_field_tag :amount, limit, min: 0, step: "0.01", placeholder: "No limit", id: nil %></label>
+        <%= submit_tag "Save limit", class: "button secondary" %>
+      <% end %>
+      <% [["Selected", row, @forecast], ["Overall", overall, @budget]].uniq { |_, _, report| report }.each do |title, line, report| %>
+        <% next unless line %>
+        <p><strong><%= title %></strong> · <%= number_to_currency(line.posted) %> posted · <%= number_to_currency(line.pending) %> pending
+          <% if report.ready? %> · <%= number_to_currency(line.bills) %> upcoming · <%= number_to_currency(line.daily) %>/day flexible × <%= report.remaining_days %><% end %>
+        </p>
+      <% end %>
+      <% if row %>
+        <details><summary>Selected history (<%= row.entries.size %>)</summary>
+          <ul class="history">
+            <% row.entries.sort_by(&:transaction_date).reverse_each do |entry| %>
+              <li><%= entry.transaction_date %> · <%= entry.display_name %> · <%= signed_currency(entry) %><%= " · Pending" if entry.pending? %></li>
+            <% end %>
+          </ul>
+        </details>
+      <% end %>
+    </details>
+  <% end %>
+</section>

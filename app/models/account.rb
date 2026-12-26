@@ -19,6 +19,12 @@ class Account < ApplicationRecord
       .where("account_type = 'investment' OR lower(subtype) IN (?)", ELIGIBLE_GROWTH_SUBTYPES.map(&:downcase))
   }
 
+  def in_budget?
+    return budgeted unless budgeted.nil?
+
+    account_type == "credit" || subtype.in?(%w[checking savings])
+  end
+
   def display_name
     official_name.presence || name
   end

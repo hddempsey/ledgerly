@@ -146,8 +146,8 @@ an empty result. **Save group** stores the applied accounts. Reuse a name to
 replace its membership or select **Make default** to open that group on sign-in.
 Filtering leaves bank connections and imported history intact.
 
-Search runs on the
-server across full name, merchant name, and original description. Sort and account
+Search runs on the server across full name, merchant name, and original
+description. Sort and account
 parameters survive 50-row pagination:
 
 ```text
@@ -159,6 +159,42 @@ it for display: spending is negative and deposits are positive. Non-USD records 
 preserved and labeled; Ledgerly does not invent an exchange rate.
 
 Institution links open in a new tab with `noopener` and `noreferrer`.
+
+### Spending and monthly limits
+
+Open Transactions to compare the selected accounts with the overall budget.
+**Budget accounts** controls the overall set independently. Checking, savings
+and credit cards start included. Changing your view never resets your limits.
+Expand a category to see the calculation, inspect selected history, and save a
+monthly limit. Clear the limit and save to remove it. Largest projected overages
+come first. Search and sort affect the receipt list only.
+
+For each account the forecast adds posted spending this month, bills still
+expected this month and the flexible daily spending rate times the days left.
+The rate uses up to 90 calendar days ending today, including quiet days, starting
+at the first known posted record. Short histories can exaggerate the pace.
+Only USD banking activity is used. Pending charges appear separately. A set with
+no accounts, missing posted history or an account more than 24 hours out of
+date shows an unavailable forecast. Check coverage before relying on estimates.
+
+**Recurring bills and deposits** estimates monthly patterns from two or more
+similar charges, and weekly or fortnightly patterns from three. It groups by
+account, merchant or transaction name, and direction. Check the suggested
+dates and amounts, dismiss incorrect matches or reset to automatic detection.
+Deposits are informational. Recurring bills stay out of the flexible rate.
+
+**Edit** on a posted banking transaction changes its spending category or
+excludes it. Choose one transaction or that merchant from this imported record
+onward, including other accounts. A single correction wins. Review, edit or
+disable rules in **Exceptions** with their source account selected. The original
+import and signed transaction amount remain unchanged. Category limits,
+schedules and exceptions are stored in an encrypted owner preference field.
+These changes do not change the data used for Insights.
+
+Recognized transfers, card payments, income and investment trades are excluded.
+Refunds reduce spending in their imported category. If a refund has a different
+category, use Edit to match it to the purchase. Uncategorized deposits are
+excluded by default. Estimates depend on import quality and may need correction.
 
 ## Asset Growth
 
